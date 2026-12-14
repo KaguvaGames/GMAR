@@ -1,0 +1,429 @@
+[gml_api]
+module GMAR;
+
+// GMAR: augmented reality for GameMaker with ARKit (iOS) and ARCore (Android).
+//
+// This file only declares the enums, the structs that cross the native border and the raw __ar_* functions. The public
+// API (ar_*) is the GML script GMAR_Tools, documented in docs/GMAR.md: it caches the frame, builds GameMaker matrices,
+// draws the camera image and answers "not supported" on every other platform.
+//
+// Conventions: metres, +X right, +Y up, -Z forward, right-handed (ARKit's, ARCore's and GMWebXR's world space).
+// Matrices are 16 reals, column-major with the translation in elements 12-14 (GameMaker's matrix layout).
+// Poses are 7 reals: position x y z, then a quaternion x y z w.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+// 0 to -7 have the same values and meanings as GMWebXR's WEBXR_* codes
+[global, bind = typed_gml]
+enum ArError : int32
+{
+    Ok = 0,
+    NotSupported = -1,      // this platform, device or session can't do it
+    NoSession = -2,         // needs a session (ar_session_request)
+    Busy = -3,              // a session already exists, or the same request is still pending
+    InvalidArgument = -4,
+    InvalidHandle = -5,     // unknown plane, anchor, face or hit result
+    NoFrame = -6,           // no camera frame has arrived yet
+    Failed = -7,            // the system refused: see ar_last_error()
+    PermissionDenied = -8,  // the player refused the camera
+    NotInstalled = -9,      // Android: Google Play Services for AR is missing and was not installed
+    CameraUnavailable = -10,// another app (or GMCamera) holds the camera
+    NotTracking = -11,      // needs tracking (no anchors can be made while it is lost)
+    LimitReached = -12,     // too many anchors
+    Cancelled = -13         // the session was ended before the request finished
+}
+
+[global, bind = typed_gml]
+enum ArMode : int32
+{
+    World = 0,  // back camera: world tracking, planes, hit tests, anchors, depth
+    Face = 1    // front camera: face tracking
+}
+
+// What ar_session_get_state() returns
+[global, bind = typed_gml]
+enum ArState : int32
+{
+    None = 0,       // no session
+    Starting = 1,   // permission, install or start-up pending
+    Running = 2,
+    Paused = 3      // ar_session_pause, or the app is in the background
+}
+
+// Flags
+[global, bind = typed_gml]
+enum ArPlaneDetection : int32
+{
+    None = 0,
+    Horizontal = 1,
+    Vertical = 2,
+    Both = 3
+}
+
+[global, bind = typed_gml]
+enum ArLightMode : int32
+{
+    Off = 0,
+    Ambient = 1,    // intensity and colour
+    Hdr = 2         // ARCore only: main light direction and spherical harmonics too (ARKit answers with Ambient)
+}
+
+[global, bind = typed_gml]
+enum ArDepthMode : int32
+{
+    Off = 0,
+    Auto = 1        // the best the device has: LiDAR / ARCore depth, else people occlusion on iOS, else none
+}
+
+[global, bind = typed_gml]
+enum ArTracking : int32
+{
+    None = 0,       // no pose: don't draw the world
+    Limited = 1,    // a pose, but it can drift
+    Normal = 2
+}
+
+[global, bind = typed_gml]
+enum ArTrackingReason : int32
+{
+    None = 0,
+    Initializing = 1,
+    ExcessiveMotion = 2,
+    InsufficientFeatures = 3,
+    Relocalizing = 4,
+    InsufficientLight = 5,
+    CameraUnavailable = 6,
+    BadState = 7
+}
+
+// Flags: what the running session really does (ar_session_get_features)
+[global, bind = typed_gml]
+enum ArFeature : int32
+{
+    WorldTracking = 1,
+    HorizontalPlanes = 2,
+    VerticalPlanes = 4,
+    LightEstimation = 8,
+    LightHdr = 16,
+    Depth = 32,             // depth of everything in view
+    PeopleOcclusion = 64,   // iOS without LiDAR: depth of people only
+    FaceTracking = 128,
+    FaceBlendShapes = 256,
+    AutoFocus = 512
+}
+
+[global, bind = typed_gml]
+enum ArPlaneType : int32
+{
+    HorizontalUp = 0,       // floors, tables
+    HorizontalDown = 1,     // ceilings
+    Vertical = 2            // walls
+}
+
+// What the system thinks the plane is (iOS devices with a Neural Engine only; None elsewhere)
+[global, bind = typed_gml]
+enum ArPlaneLabel : int32
+{
+    None = 0,
+    Wall = 1,
+    Floor = 2,
+    Ceiling = 3,
+    Table = 4,
+    Seat = 5,
+    Window = 6,
+    Door = 7
+}
+
+// Flags for ar_hit_test
+[global, bind = typed_gml]
+enum ArHitFilter : int32
+{
+    PlanePolygon = 1,   // inside a plane's outline
+    PlaneBounds = 2,    // inside a plane's rectangle
+    PlaneInfinite = 4,  // anywhere on a plane's surface, beyond its edges too
+    Estimated = 8,      // a surface guessed from feature points or depth: works before planes are found
+    Planes = 1,
+    Default = 9,        // PlanePolygon | Estimated
+    All = 15
+}
+
+[global, bind = typed_gml]
+enum ArHitType : int32
+{
+    PlanePolygon = 1,
+    PlaneBounds = 2,
+    PlaneInfinite = 4,
+    Estimated = 8
+}
+
+[global, bind = typed_gml]
+enum ArEventType : int32
+{
+    TrackingChanged = 1,    // value = ArTracking, reason = ArTrackingReason
+    PlaneAdded = 2,         // handle = plane
+    PlaneUpdated = 3,       // handle = plane (its pose, size or outline changed)
+    PlaneRemoved = 4,       // handle = plane, value = the plane it merged into (0 = none)
+    AnchorTracking = 5,     // handle = anchor, value = 1 tracked again / 0 lost
+    FaceAdded = 6,          // handle = face
+    FaceRemoved = 7,        // handle = face
+    SessionPaused = 8,      // value = 1 by the system (background, phone call), 0 by ar_session_pause
+    SessionResumed = 9,
+    SessionEnded = 10,      // reason / message: why; value = 1 by ar_session_end, 0 by the system
+    SessionError = 11       // value = ArError, message
+}
+
+[global, bind = typed_gml]
+enum ArPermission : int32
+{
+    NotDetermined = 0,
+    Denied = 1,
+    Granted = 2
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Structs
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global]
+class `[[ArSessionOptions]]` prototype Object
+{
+    // ArPlaneDetection flags (default Both; not used by ArMode.Face)
+    [field, type_hint = `int32?`] property plane_detection : gmval { get; set; }
+    // ArLightMode (default Ambient)
+    [field, type_hint = `int32?`] property light_mode : gmval { get; set; }
+    // ArDepthMode (default Off: it costs battery)
+    [field, type_hint = `int32?`] property depth_mode : gmval { get; set; }
+    // default true
+    [field, type_hint = `bool?`] property auto_focus : gmval { get; set; }
+    // near and far planes of the projection matrix in metres (default 0.05 and 100)
+    [field, type_hint = `real?`] property depth_near : gmval { get; set; }
+    [field, type_hint = `real?`] property depth_far : gmval { get; set; }
+    // ar_session_configure only: forget every plane and anchor and start the world again (default false)
+    [field, type_hint = `bool?`] property reset : gmval { get; set; }
+}
+
+[global]
+class `[[ArSupportResult]]` prototype Object
+{
+    [field] property success : bool { get; set; }       // the question could be answered
+    [field] property code : int32 { get; set; }         // ArError
+    [field] property error : string { get; set; }
+    [field] property mode : int32 { get; set; }
+    [field] property supported : bool { get; set; }
+    [field] property needs_install : bool { get; set; } // Android: ar_session_request will ask to install or update ARCore
+}
+
+[global]
+class `[[ArPermissionResult]]` prototype Object
+{
+    [field] property success : bool { get; set; }       // granted
+    [field] property code : int32 { get; set; }
+    [field] property error : string { get; set; }
+    [field] property status : int32 { get; set; }       // ArPermission
+}
+
+[global]
+class `[[ArSessionResult]]` prototype Object
+{
+    [field] property success : bool { get; set; }
+    [field] property code : int32 { get; set; }
+    [field] property error : string { get; set; }
+    [field] property mode : int32 { get; set; }
+    [field] property features : int32 { get; set; }     // ArFeature flags
+}
+
+[global]
+class `[[ArEvent]]` prototype Object
+{
+    [field] property type : int32 { get; set; }         // ArEventType
+    [field] property handle : int32 { get; set; }       // plane, anchor or face (0 when the event has none)
+    [field] property value : int32 { get; set; }
+    [field] property reason : int32 { get; set; }
+    [field] property message : string { get; set; }
+}
+
+[global]
+class `[[ArPlane]]` prototype Object
+{
+    [field] property plane : int32 { get; set; }        // its handle
+    [field] property type : int32 { get; set; }         // ArPlaneType
+    [field] property label : int32 { get; set; }        // ArPlaneLabel
+    [field] property tracked : bool { get; set; }
+    [field] property width : real { get; set; }         // size along the plane's own x axis, metres
+    [field] property length : real { get; set; }        // size along the plane's own z axis, metres
+    [field] property revision : int32 { get; set; }     // goes up every time the plane changes: rebuild a mesh then
+    // centre and orientation (x y z, qx qy qz qw): its +Y axis is the surface normal
+    [field, type_hint = `real[]`] property pose : gmval { get; set; }
+    // outline in the plane's own space: x0 z0 x1 z1 ..., convex on Android, may be concave on iOS
+    [field, type_hint = `real[]`] property polygon : gmval { get; set; }
+}
+
+[global]
+class `[[ArHit]]` prototype Object
+{
+    [field] property type : int32 { get; set; }         // ArHitType
+    [field] property distance : real { get; set; }      // metres from the camera
+    [field] property plane : int32 { get; set; }        // plane handle (0 = not on a known plane)
+    [field, type_hint = `real[]`] property pose : gmval { get; set; }   // +Y is the surface normal
+}
+
+[global]
+class `[[ArLight]]` prototype Object
+{
+    [field] property valid : bool { get; set; }
+    [field] property intensity : real { get; set; }     // 1 = a normally lit room
+    [field] property temperature : real { get; set; }   // colour temperature in kelvin (6500 = white; iOS; 0 on Android)
+    [field] property red : real { get; set; }           // light colour, about 1 each for white
+    [field] property green : real { get; set; }
+    [field] property blue : real { get; set; }
+    [field] property has_direction : bool { get; set; } // the fields below are filled (ArLightMode.Hdr on Android, faces on iOS)
+    [field] property direction_x : real { get; set; }   // where the main light shines to
+    [field] property direction_y : real { get; set; }
+    [field] property direction_z : real { get; set; }
+    [field] property main_red : real { get; set; }      // main light, linear HDR
+    [field] property main_green : real { get; set; }
+    [field] property main_blue : real { get; set; }
+    // 27 ambient spherical harmonics (9 coefficients x RGB) or empty
+    [field, type_hint = `real[]`] property harmonics : gmval { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Raw functions (call the ar_* ones in GMAR_Tools instead)
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function __ar_get_version() : string;
+[global, bind = typed_gml]
+function __ar_last_error() : string;
+[global, bind = typed_gml]
+function __ar_is_available() : bool;
+[global, bind = typed_gml]
+function __ar_is_session_supported(mode : int32, callback : func) : int32;
+[global, bind = typed_gml]
+function __ar_camera_permission_status() : int32;
+[global, bind = typed_gml]
+function __ar_camera_permission_request(callback : func) : int32;
+
+// Desktop only: a synthetic room instead of a camera, for building and testing a game without a phone
+[global, bind = typed_gml]
+function __ar_simulation_set_enabled(enabled : bool) : int32;
+[global, bind = typed_gml]
+function __ar_simulation_is_enabled() : bool;
+[global, bind = typed_gml]
+function __ar_simulation_set_camera(x : real, y : real, z : real, yaw : real, pitch : real) : int32;
+[global, bind = typed_gml]
+function __ar_simulation_set_tracking(tracking : int32, reason : int32) : int32;
+
+[global, bind = typed_gml]
+function __ar_session_request(mode : int32, [type_hint = `ArSessionOptions?`] options : gmval, callback : func) : int32;
+[global, bind = typed_gml]
+function __ar_session_configure([type_hint = `ArSessionOptions`] options : gmval) : int32;
+[global, bind = typed_gml]
+function __ar_session_pause() : int32;
+[global, bind = typed_gml]
+function __ar_session_resume() : int32;
+[global, bind = typed_gml]
+function __ar_session_end() : int32;
+[global, bind = typed_gml]
+function __ar_session_get_state() : int32;
+[global, bind = typed_gml]
+function __ar_session_get_mode() : int32;
+[global, bind = typed_gml]
+function __ar_session_get_features() : int32;
+[global, bind = typed_gml]
+function __ar_set_event_callback(callback : func) : int32;
+[global, bind = typed_gml]
+function __ar_clear_event_callback() : int32;
+
+// Takes the newest camera frame for a view of width x height pixels. 1 = a new frame, 0 = nothing new, < 0 = ArError.
+[global, bind = typed_gml]
+function __ar_frame_update(width : int32, height : int32) : int32;
+// The frame in one array: id, time, tracking, reason, then view 16, projection 16 (OpenGL clip space), camera pose
+// matrix 16, pose 7, intrinsics 6 (fx fy cx cy image_width image_height), uv matrix 6 (view 0-1 -> camera image 0-1)
+[global, bind = typed_gml, type_hint = `real[]`]
+function __ar_frame_get() : gmval;
+
+// How the camera image reaches a surface: 0 = there is none, 1 = __ar_camera_render (GPU), 2 = __ar_camera_read (CPU)
+[global, bind = typed_gml]
+function __ar_camera_get_method() : int32;
+// Draws the camera image over the render target GameMaker has bound now. top_first: its first row in memory is the top
+[global, bind = typed_gml]
+function __ar_camera_render(width : int32, height : int32, top_first : bool) : int32;
+// 1 when the bound render target's first row in memory is bright, 0 when dark, < 0 = can't tell
+[global, bind = typed_gml]
+function __ar_camera_probe() : int32;
+// RGBA8, top row first
+[global, bind = typed_gml]
+function __ar_camera_read([type_hint = buffer] buffer, offset : int32, width : int32, height : int32) : int32;
+
+// Depth in metres at view position 0-1 (0 = unknown)
+[global, bind = typed_gml]
+function __ar_depth_get(u : real, v : real) : real;
+[global, bind = typed_gml]
+function __ar_depth_is_available() : bool;
+// The depth image as the view sees it, RGBA8 per pixel: millimetres = r * 256 + g, b = 255 where known, a = 255
+[global, bind = typed_gml]
+function __ar_depth_read([type_hint = buffer] buffer, offset : int32, width : int32, height : int32) : int32;
+
+[global, bind = typed_gml, type_hint = `ArLight`]
+function __ar_light_get() : gmval;
+
+[global, bind = typed_gml, type_hint = `int32[]`]
+function __ar_plane_get_list() : gmval;
+[global, bind = typed_gml, type_hint = `ArPlane?`]
+function __ar_plane_get(plane : int32) : gmval;
+
+// View position 0-1. Returns the number of results, nearest first, or an ArError
+[global, bind = typed_gml]
+function __ar_hit_test(u : real, v : real, filter : int32) : int32;
+[global, bind = typed_gml]
+function __ar_hit_test_ray(ox : real, oy : real, oz : real, dx : real, dy : real, dz : real, filter : int32) : int32;
+[global, bind = typed_gml, type_hint = `ArHit?`]
+function __ar_hit_test_get(index : int32) : gmval;
+
+[global, bind = typed_gml]
+function __ar_anchor_create([type_hint = `real[]`] pose : gmval) : int32;
+// Anchored to the surface of a result of the last hit test
+[global, bind = typed_gml]
+function __ar_anchor_create_from_hit(index : int32) : int32;
+[global, bind = typed_gml, type_hint = `int32[]`]
+function __ar_anchor_get_list() : gmval;
+[global, bind = typed_gml]
+function __ar_anchor_destroy(anchor : int32) : int32;
+[global, bind = typed_gml]
+function __ar_anchor_is_tracked(anchor : int32) : bool;
+
+[global, bind = typed_gml, type_hint = `int32[]`]
+function __ar_face_get_list() : gmval;
+[global, bind = typed_gml]
+function __ar_face_is_tracked(face : int32) : bool;
+[global, bind = typed_gml]
+function __ar_face_get_vertex_count(face : int32) : int32;
+// Triangle list, 32 bytes a vertex: position f32x3, normal f32x3, uv f32x2. Returns vertices written
+[global, bind = typed_gml]
+function __ar_face_write(face : int32, [type_hint = buffer] buffer, offset : int32) : int32;
+// ARKit blend shape by its name ("jawOpen"), 0 to 1; -1 = none
+[global, bind = typed_gml]
+function __ar_face_get_blend_shape(face : int32, name : string) : real;
+
+// Pose of an anchor (kind 1) or a face (kind 2); empty = unknown handle or not tracked yet
+[global, bind = typed_gml, type_hint = `real[]`]
+function __ar_pose_get(kind : int32, handle : int32) : gmval;
+
+// Feature points of this frame: f32 x y z confidence. Returns points written
+[global, bind = typed_gml]
+function __ar_points_read([type_hint = buffer] buffer, offset : int32) : int32;
+[global, bind = typed_gml]
+function __ar_points_get_count() : int32;
+
+// Hands the raw camera frames to other native extensions (GMMediaPipe): see docs/FRAME_HANDOFF.md
+[global, bind = typed_gml]
+function __ar_frames_set_enabled(enabled : bool) : int32;
+// 1 = enabled, 2 = enabled and published in GMCamera as the camera "ext:ar", 0 = off
+[global, bind = typed_gml]
+function __ar_frames_get_state() : int32;
+
+[global, bind = typed_gml]
+function __ar_shutdown() : unit;

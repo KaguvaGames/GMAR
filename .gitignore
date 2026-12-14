@@ -1,0 +1,5 @@
+output/
+source/GMAR_gml/extensions/GMAR/source/out/
+source/GMAR_gml/extensions/GMAR/source/third_party/arcore/
+*.resource_order
+.vs/

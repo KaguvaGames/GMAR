@@ -1,0 +1,1 @@
+{ "steps": [ {"until": "GMAR: RESULT", "timeout": 110000}, {"shot": "tests"} ] }

@@ -1,0 +1,106 @@
+# GMAR
+
+Augmented reality for GameMaker: **ARKit** on iOS and **ARCore** on Android behind one `ar_*` API. The camera image as
+your game's background, a camera that follows the phone, real surfaces, hit tests, anchors, light, occlusion and faces.
+
+- **World tracking** with clear states and reasons ("move more slowly", "more light")
+- **Planes**: floors, tables, ceilings, walls, with their outlines, as events and as data
+- **Hit tests and anchors**: tap the floor, put something there, and it stays there
+- **Camera image and matrices** ready for GameMaker: `ar_camera_draw()` and `ar_views_apply()`
+- **Light estimate**, **depth** and a ready **occlusion** shader
+- **Faces** with their mesh, and blend shapes on iOS
+- **A simulated room** on Windows, macOS and Linux, to build and test an AR game without a phone
+- **The camera's frames for other native extensions** (GMMediaPipe...), in GMCamera's format
+
+```gml
+// Create
+ar_session_request(ArMode.World, { plane_detection: ArPlaneDetection.Both }, function(_r)
+{
+    if (!_r.success) show_debug_message(_r.error);
+});
+anchor = 0;
+
+// Step
+ar_frame_update();
+ar_views_apply();
+if (device_mouse_check_button_pressed(0, mb_left))
+{
+    var _x = device_mouse_x_to_gui(0) / display_get_gui_width() * surface_get_width(application_surface);
+    var _y = device_mouse_y_to_gui(0) / display_get_gui_height() * surface_get_height(application_surface);
+    if (ar_hit_test(_x, _y) > 0) anchor = ar_anchor_create_from_hit_test();
+}
+
+// Draw
+ar_camera_draw();
+if (anchor > 0 && ar_anchor_is_tracked(anchor))
+{
+    matrix_set(matrix_world, ar_anchor_get_matrix(anchor));   // metres, +Y up, the model's front towards the player
+    vertex_submit(model, pr_trianglelist, -1);
+    matrix_set(matrix_world, matrix_build_identity());
+}
+
+// Clean Up
+ar_session_end();
+```
+
+**Documentation:** [docs/GMAR.md](docs/GMAR.md) has every function, the coordinates, and the iOS and Android set-up.
+[docs/FRAME_HANDOFF.md](docs/FRAME_HANDOFF.md) is for writers of other extensions.
+
+## Platforms
+
+| Platform | AR | Needs |
+|---|---|---|
+| iOS | ARKit | iOS 13, A9 chip; faces: TrueDepth camera or A12; full depth: LiDAR |
+| Android | ARCore 1.58.0 | Android 7 (API 24), [a certified device](https://developers.google.com/ar/devices), Google Play Services for AR |
+| Windows, macOS, Linux | simulated room only | `ar_simulation_set_enabled(true)`; else every request answers `NotSupported` |
+| HTML5 | none: every call answers `NotSupported` | use GMWebXR in the browser |
+
+## State of version 1.0.0
+
+Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
+
+| Platform | Checked | Not checked |
+|---|---|---|
+| Windows | Autotest 342 of 342 on the simulated room, demo pictures looked at | |
+| macOS | The same: 342 of 342. Frame hand-off 27 of 27 with the address and undefined-behaviour sanitizers | |
+| HTML5 | Autotest 67 of 67 in headless Edge: everything answers `NotSupported` | |
+| iOS | On a real iPhone 13 (iOS 27.2, 2026-12-13), by hand: placing objects, surfaces, the measuring tape and the face mask work. Autotest with the phone lying still: 153 pass, the 3 that need a view of a room fail. In the simulator, drawing the camera image: 64 of 64 | Depth and occlusion (need LiDAR), an iPad, iOS before 27 |
+| Android | The library compiles for arm64-v8a, armeabi-v7a and x86_64. The demo APK (arm64) builds with GMAR and ARCore in it, 16 KB pages for the 64-bit libraries, the camera permission, ARCore as `optional` and minimum SDK 24 | **ARCore itself**, the permission and install screens, anything on a phone |
+| Linux | The sources are the same as the Mac's simulated room | Never built |
+
+**No real ARCore session has run yet.** [TESTING.md](TESTING.md) is the list to go through on an Android phone.
+
+## Install
+
+1. Import the extensions `ExtensionCore` and `GMAR`, the scripts `GMAR_API`, `GMAR_Tools`, `ExtensionCore_api` and
+   `ExtensionCore_exports`, and the shader `shd_ar_occlude` into your project
+2. Android: set **Minimum SDK** to 24 or more
+3. iOS: write your own text in GMAR's option **Camera text**
+
+## Build from source
+
+`source/GMAR_gml` is the GameMaker project with the demo. The native code is in `extensions/GMAR/source`: one C++ core
+(`src/native`) and a small backend per system (`src/ios`, `src/android`, `src/sim`).
+
+| What | Command |
+|---|---|
+| Glue code, after a change of `spec.gmidl` | `bash tools/extgen_on_mac.sh` (runs [extgen](https://github.com/YoYoGames), then `tools/sync_yy.py`) |
+| `GMAR.dll` | `tools\windows\build.ps1` |
+| `libGMAR.dylib` | `bash tools/mac/run_mac.sh` (and runs the autotest) |
+| iOS `GMAR.zip` | `bash tools/mac/ios_build.sh` |
+| iOS `GMARMemory.zip` | `bash tools/mac/build_memory_framework.sh` |
+| Android `libGMAR.so` | `python tools/android/fetch_arcore.py`, then `bash tools/android/build_native.sh` |
+| `libGMAR.so` for Linux | `cmake --preset linux-release && cmake --build --preset linux-release` |
+| Demo resources (.yy, .yyp) | `python tools/make_demo_yy.py` |
+
+`GMAR.yy`'s permissions, frameworks, manifest and Info.plist entries are written by `tools/sync_yy.py`: change them there.
+
+**GMARMemory.framework** (iOS) goes into the app beside GMAR. GameMaker's iOS runner replaces C++'s `new` and `delete`, for
+Apple's libraries too, and ARKit crashes with them; this small framework gives the system versions that work
+(`tools/mac/ar_memory_framework.cpp`). Keep it, and GMAR's linker flags, in your project.
+
+## Licence
+
+GMAR: free to use, also in games you sell. Your game's credits must say "Uses GMAR by Kaguva Games". See [LICENSE](LICENSE).
+ARCore's library is Google's (Apache 2.0 and the ARCore Additional Terms of Service) and
+is not in this repository: Gradle and `fetch_arcore.py` download it from Google.
