@@ -99,6 +99,11 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 Apple's libraries too, and ARKit crashes with them; this small framework gives the system versions that work
 (`tools/mac/ar_memory_framework.cpp`). Keep it, and GMAR's linker flags, in your project.
 
+## Support
+
+GMAR is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 GMAR: free to use, also in games you sell. Your game's credits must say "Uses GMAR by Kaguva Games". See [LICENSE](LICENSE).
