@@ -1,6 +1,6 @@
 package ${YYAndroidPackageName};
 
-import com.kaguvagames.gmar.GMARPlatform;
+import com.kaguva.gmar.GMARPlatform;
 
 // The ar_* functions are C++ (GMARInternal calls them). This class only passes on what the activity tells GameMaker.
 public final class GMAR extends GMARInternal {

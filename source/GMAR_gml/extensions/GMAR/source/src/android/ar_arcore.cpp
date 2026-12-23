@@ -925,9 +925,9 @@ std::unique_ptr<Backend> make_simulation() { return nullptr; }
 } // namespace ar
 
 // ---------------------------------------------------------------------------------------------------------------------
-// com.kaguvagames.gmar.GMARPlatform
+// com.kaguva.gmar.GMARPlatform
 // ---------------------------------------------------------------------------------------------------------------------
-extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativeInit(JNIEnv* env, jclass cls) {
+extern "C" JNIEXPORT void JNICALL Java_com_kaguva_gmar_GMARPlatform_nativeInit(JNIEnv* env, jclass cls) {
     using namespace ar;
     if (platform) return;
     env->GetJavaVM(&vm);
@@ -939,16 +939,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativeI
     if (!(m_post = env->GetStaticMethodID(cls, "post", "(J)V"))) return;
     platform = static_cast<jclass>(env->NewGlobalRef(cls));
 }
-extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativePause(JNIEnv*, jclass) {
+extern "C" JNIEXPORT void JNICALL Java_com_kaguva_gmar_GMARPlatform_nativePause(JNIEnv*, jclass) {
     if (ar::instance) ar::instance->activity_paused();
 }
-extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativeResume(JNIEnv*, jclass) {
+extern "C" JNIEXPORT void JNICALL Java_com_kaguva_gmar_GMARPlatform_nativeResume(JNIEnv*, jclass) {
     if (ar::instance) ar::instance->activity_resumed();
 }
-extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativePermission(JNIEnv*, jclass, jboolean granted) {
+extern "C" JNIEXPORT void JNICALL Java_com_kaguva_gmar_GMARPlatform_nativePermission(JNIEnv*, jclass, jboolean granted) {
     if (ar::instance) ar::instance->permission_answer(granted == JNI_TRUE);
 }
-extern "C" JNIEXPORT void JNICALL Java_com_kaguvagames_gmar_GMARPlatform_nativeTask(JNIEnv*, jclass, jlong task) {
+extern "C" JNIEXPORT void JNICALL Java_com_kaguva_gmar_GMARPlatform_nativeTask(JNIEnv*, jclass, jlong task) {
     const std::unique_ptr<std::function<void()>> t(reinterpret_cast<std::function<void()>*>(static_cast<intptr_t>(task)));
     if (t && *t) (*t)();
 }

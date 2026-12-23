@@ -1,4 +1,4 @@
-package com.kaguvagames.gmar;
+package com.kaguva.gmar;
 
 import android.Manifest;
 import android.app.Activity;
