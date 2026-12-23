@@ -1,4 +1,4 @@
-param([string]$Out = "D:\gmar_build\android")
+param([string]$Out = "D:\gmar_build\android", [string]$Config = "Default")   # -Config Autotest: the self-test starts by itself
 # Builds the GMAR demo APK on this laptop, from a COPY of the project (never the repo folder).
 #   powershell -ExecutionPolicy Bypass -File tools\android\build_apk.ps1
 # Output: <Out>\gmar-demo-debugkey-<yyyyMMdd-HHmm>-<commit>.apk, a release build signed with Android's
@@ -30,9 +30,9 @@ $pkg = "com.kaguva.gmar"
 $log = "$Out\igor_$stamp.log"
 Start-Process -WindowStyle Hidden "$env:ANDROID_HOME\platform-tools\adb.exe" "start-server"; Start-Sleep 3
 Push-Location $src   # Igor writes output\<Project> under the folder it starts from: keep it in the copy
-& $igor -j=8 "--project=$src\GMAR.yyp" "--user=D:\Android\gm_user" "--runtimePath=$rt" "--cache=$src\_cache" "--temp=$src\_temp" "--config=Default" "--tf=$src\GMAR.apk" -- Android Package *> $log
+& $igor -j=8 "--project=$src\GMAR.yyp" "--user=D:\Android\gm_user" "--runtimePath=$rt" "--cache=$src\_cache" "--temp=$src\_temp" "--config=$Config" "--tf=$src\GMAR.apk" -- Android Package *> $log
 Pop-Location
-$proj = "$src\_cache\android\Default"
+$proj = "$src\_cache\android\$Config"
 $gradle = "$proj\$pkg\build.gradle"
 if (-not (Test-Path $gradle)) { throw "Igor made no Gradle project: see $log" }
 $g = [IO.File]::ReadAllText($gradle)
@@ -44,7 +44,7 @@ Remove-Item "$proj\$pkg\build\outputs\apk\release\*.apk" -ErrorAction SilentlyCo
 & cmd /c "`"$proj\gradle\gradlew.bat`" -p `"$proj`" assembleRelease" *>> $log
 $apk = Get-ChildItem "$proj\$pkg\build\outputs\apk\release\*.apk" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 if (-not $apk) { throw "No APK: see $log" }
-$final = "$Out\gmar-demo-debugkey-$stamp-$commit.apk"
+$final = "$Out\gmar-$($Config.ToLower())-debugkey-$stamp-$commit.apk"
 Copy-Item $apk $final
 "APK: $final ($([math]::Round((Get-Item $final).Length/1MB, 1)) MB)"
 "Log: $log"

@@ -64,11 +64,11 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 | Windows | Autotest 342 of 342 on the simulated room, demo pictures looked at | |
 | macOS | The same: 342 of 342. Frame hand-off 27 of 27 with the address and undefined-behaviour sanitizers | |
 | HTML5 | Autotest 67 of 67 in headless Edge: everything answers `NotSupported` | |
-| iOS | On a real iPhone 13 (iOS 27.2, 2026-12-13), by hand: placing objects, surfaces, the measuring tape and the face mask work. Autotest with the phone lying still: 153 pass, the 3 that need a view of a room fail. In the simulator, drawing the camera image: 64 of 64 | Depth and occlusion (need LiDAR), an iPad, iOS before 27 |
-| Android | The library compiles for arm64-v8a, armeabi-v7a and x86_64. The demo APK (arm64) builds with GMAR and ARCore in it, 16 KB pages for the 64-bit libraries, the camera permission, ARCore as `optional` and minimum SDK 24 | **ARCore itself**, the permission and install screens, anything on a phone |
+| iOS | On a real iPhone 13 (iOS 27.2), by hand (2026-12-13): placing objects, surfaces, the measuring tape and the face mask work. Self-test with the real camera (2026-12-22): 156 of 159; ARKit starts, takes the camera answer and tracks normally after 2.4 s with up to 41 feature points, then its own picture went dark (light 0.00), so no plane in the 20 s room check. In the simulator, drawing the camera image: 64 of 64 | Depth and occlusion (need LiDAR), an iPad, iOS before 27 |
+| Android | On a real Pixel 9 (2026-12-22), the first ARCore run: self-test 158 of 159. The camera permission, the session, ARCore's tracking (Normal 1.5 s after the start and for all of the 20 s room check), the camera image drawn into GameMaker, light (direction and colour), depth, pause, resume and configure all work. No feature point or plane in 20 s, most likely because the phone hardly moved (it may have stayed on its charger); the test now logs how far the phone travelled. Libraries for arm64-v8a, armeabi-v7a and x86_64; 16 KB pages; ARCore `optional`; minimum SDK 24 | Planes, hit tests and the measuring tape on ARCore, the Google Play Services for AR install screen, other Android phones |
 | Linux | The sources are the same as the Mac's simulated room | Never built |
 
-**No real ARCore session has run yet.** [TESTING.md](TESTING.md) is the list to go through on an Android phone.
+**ARCore has run on a real phone, but its planes have not been seen yet.** [TESTING.md](TESTING.md) is the list to go through by hand.
 
 ## Install
 

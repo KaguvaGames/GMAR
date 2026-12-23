@@ -313,6 +313,8 @@ add_step(function() // support and a session: the real one on a phone, the simul
         return stop_here();
     }
     if (!check(answers[0].success, "the session started " + string(answers[0].error))) return stop_here();
+    session_started_at = current_time;
+    log("timing: session started " + string(step_frames) + " frames after the request");
     log("features: " + string(answers[0].features));
     equal(answers[0].features, ar_session_get_features(), "the same features as ar_session_get_features");
     check(ar_session_has_feature(ArFeature.WorldTracking), "world tracking");
@@ -334,6 +336,7 @@ add_step(function() // frames come, and tracking starts
     var _enough = step_state.frames >= 30 && (desktop || ar_tracking_get_state() == ArTracking.Normal);
     if (!_enough && step_frames < (desktop ? 120 : 1800)) return false;
     if (!check(step_state.frames >= 30, "camera frames: " + string(step_state.frames))) return stop_here();
+    if (!desktop) log("timing: tracking " + string(ar_tracking_get_state()) + " (reason " + string(ar_tracking_get_reason()) + ") after " + string(current_time - session_started_at) + " ms, " + string(step_state.frames) + " frames");
     equal(ar_frame_get_id(), step_state.frames, "frame ids count up");
     check(ar_frame_get_time() > 0, "frame time");
     equal(ar_tracking_get_state(), ArTracking.Normal, "tracking is Normal");
@@ -342,6 +345,54 @@ add_step(function() // frames come, and tracking starts
     equal(ar_view_get_count(), 1, "one view");
     equal(ar_frame_update(0, 10), false, "a view without a size gives no frame");
     if (!desktop) check_frame_maths(640, 480, "");
+    return true;
+});
+
+session_started_at = 0;
+add_step(function() // a real room: tracking and planes for 20 seconds while the person moves the phone (numbers only, no pictures)
+{
+    if (!native || desktop) return true;
+    if (step_frames == 0)
+    {
+        step_state.t0 = current_time;
+        step_state.first_plane = -1;
+        step_state.last_log = -1;
+        step_state.max_planes = 0;
+        step_state.frames = 0;
+        step_state.normal_frames = 0;
+        step_state.path = 0;          // metres the phone travelled: ARCore and ARKit need some sideways movement to find points and planes
+        step_state.last_pos = undefined;
+        log("room: point the phone at the floor or a table and move it slowly");
+    }
+    if (ar_frame_update(640, 480))
+    {
+        step_state.frames++;
+        if (ar_tracking_get_state() == ArTracking.Normal) step_state.normal_frames++;
+        var _pos = ar_viewer_get_position();
+        if (ar_tracking_get_state() == ArTracking.Normal && is_array(_pos))
+        {
+            if (is_array(step_state.last_pos)) step_state.path += point_distance_3d(_pos[0], _pos[1], _pos[2], step_state.last_pos[0], step_state.last_pos[1], step_state.last_pos[2]);
+            step_state.last_pos = _pos;
+        }
+    }
+    var _ms = current_time - step_state.t0;
+    var _planes = ar_plane_get_list(), _n = array_length(_planes), _h = 0, _v = 0;
+    for (var _i = 0; _i < _n; _i++) { var _p = ar_plane_get(_planes[_i]); if (_p != undefined && _p.type == ArPlaneType.Vertical) _v++; else _h++; }
+    step_state.max_planes = max(step_state.max_planes, _n);
+    if (_n > 0 && step_state.first_plane < 0) step_state.first_plane = _ms;
+    if (floor(_ms / 2000) != step_state.last_log)
+    {
+        step_state.last_log = floor(_ms / 2000);
+        log("room " + string(floor(_ms / 1000)) + " s: tracking " + string(ar_tracking_get_state()) + " reason " + string(ar_tracking_get_reason()) + ", planes " + string(_n)
+            + " (" + string(_h) + " horizontal, " + string(_v) + " vertical), points " + string(ar_points_get_count()) + ", moved " + string_format(step_state.path, 1, 2) + " m");
+    }
+    if (_ms < 20000) return false;
+    log("room result: " + string(step_state.frames) + " frames in 20 s, tracking Normal in " + string(step_state.normal_frames) + ", first plane after "
+        + (step_state.first_plane < 0 ? "none" : string(step_state.first_plane) + " ms") + ", most planes " + string(step_state.max_planes) + ", phone moved " + string_format(step_state.path, 1, 2) + " m");
+    if (step_state.path < 0.3) log("room: the phone moved less than 30 cm, too little for planes: a failed plane check here says nothing about GMAR");
+    check(step_state.frames >= 200, "camera frames in 20 s: " + string(step_state.frames));
+    check(step_state.normal_frames > step_state.frames / 2, "tracking Normal most of the time");
+    check(step_state.first_plane >= 0, "a plane was found in 20 s");
     return true;
 });
 
@@ -648,7 +699,7 @@ add_step(function() // the camera image on a real phone: not black, and GameMake
         }
         buffer_delete(_b);
         check(_max - _min > 10, "the camera image has a picture: green " + string(_min) + " to " + string(_max) + ", average " + string(_sum / 400));
-        surface_save(_s, "gmar_autotest_camera.png");
+        // no picture of the camera is saved: on a phone it shows the player's room (only test patterns may leave the phone)
         var _t = surface_create(8, 8);
         surface_set_target(_t);
         draw_clear(c_lime);
