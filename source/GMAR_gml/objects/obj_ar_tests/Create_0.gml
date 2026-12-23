@@ -389,7 +389,9 @@ add_step(function() // a real room: tracking and planes for 20 seconds while the
     if (_ms < 20000) return false;
     log("room result: " + string(step_state.frames) + " frames in 20 s, tracking Normal in " + string(step_state.normal_frames) + ", first plane after "
         + (step_state.first_plane < 0 ? "none" : string(step_state.first_plane) + " ms") + ", most planes " + string(step_state.max_planes) + ", phone moved " + string_format(step_state.path, 1, 2) + " m");
-    if (step_state.path < 0.3) log("room: the phone moved less than 30 cm, too little for planes: a failed plane check here says nothing about GMAR");
+    // the distance only counts while tracking is Normal, so it says something only when tracking was Normal most of the time
+    if (step_state.normal_frames > step_state.frames / 2 && step_state.path < 0.3) log("room: the phone moved less than 30 cm, too little for planes: a failed plane check here says nothing about GMAR");
+    if (step_state.normal_frames <= step_state.frames / 2) log("room: tracking was not Normal, so the distance moved is unknown");
     check(step_state.frames >= 200, "camera frames in 20 s: " + string(step_state.frames));
     check(step_state.normal_frames > step_state.frames / 2, "tracking Normal most of the time");
     check(step_state.first_plane >= 0, "a plane was found in 20 s");
