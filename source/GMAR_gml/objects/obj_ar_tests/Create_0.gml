@@ -10,6 +10,7 @@ done = false;
 step_index = 0; step_frames = 0; step_state = {};
 started_at = current_time;
 draw_job = undefined;       // runs once in the Draw event
+show_camera = false;        // the room check shows the live camera picture, so the person sees where the lens points
 if (file_exists(AR_LOG_FILE)) file_delete(AR_LOG_FILE);
 
 native = os_browser == browser_not_a_browser;
@@ -363,6 +364,7 @@ add_step(function() // a real room: tracking and planes for 20 seconds while the
         step_state.path = 0;          // metres the phone travelled: ARCore and ARKit need some sideways movement to find points and planes
         step_state.last_pos = undefined;
         log("room: point the phone at the floor or a table and move it slowly");
+        show_camera = true;
     }
     if (ar_frame_update(640, 480))
     {
@@ -387,6 +389,7 @@ add_step(function() // a real room: tracking and planes for 20 seconds while the
             + " (" + string(_h) + " horizontal, " + string(_v) + " vertical), points " + string(ar_points_get_count()) + ", moved " + string_format(step_state.path, 1, 2) + " m");
     }
     if (_ms < 20000) return false;
+    show_camera = false;
     log("room result: " + string(step_state.frames) + " frames in 20 s, tracking Normal in " + string(step_state.normal_frames) + ", first plane after "
         + (step_state.first_plane < 0 ? "none" : string(step_state.first_plane) + " ms") + ", most planes " + string(step_state.max_planes) + ", phone moved " + string_format(step_state.path, 1, 2) + " m");
     // the distance only counts while tracking is Normal, so it says something only when tracking was Normal most of the time
