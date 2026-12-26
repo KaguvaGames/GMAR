@@ -9,7 +9,7 @@ your game's background, a camera that follows the phone, real surfaces, hit test
 - **Camera image and matrices** ready for GameMaker: `ar_camera_draw()` and `ar_views_apply()`
 - **Light estimate**, **depth** and a ready **occlusion** shader
 - **Faces** with their mesh, and blend shapes on iOS
-- **A simulated room** on Windows, macOS and Linux, to build and test an AR game without a phone
+- **A simulated room** on Windows and macOS (the Linux one was never built), to build and test an AR game without a phone
 - **The camera's frames for other native extensions** (GMMediaPipe...), in GMCamera's format
 
 ```gml
@@ -46,13 +46,27 @@ ar_session_end();
 **Documentation:** [docs/GMAR.md](docs/GMAR.md) has every function, the coordinates, and the iOS and Android set-up.
 [docs/FRAME_HANDOFF.md](docs/FRAME_HANDOFF.md) is for writers of other extensions.
 
+## When to use it
+
+**A good choice for:**
+
+- Games that place characters or objects on the player's real floor or table and keep them there.
+- One set of functions for iPhone (ARKit) and Android (ARCore).
+- Building an AR game at your desk: Windows and macOS have a simulated room, so you need the phone only later.
+
+**Better with something else:**
+
+- AR in a web page: this doesn't work in HTML5, so use GMWebXR on browsers that support it.
+- Only the camera picture behind your game: GMCamera is simpler and doesn't need a phone that supports AR.
+- Playing with hands or the whole body: GMMediaPipe finds them in the camera picture, while GMAR only follows faces.
+
 ## Platforms
 
 | Platform | AR | Needs |
 |---|---|---|
 | iOS | ARKit | iOS 13, A9 chip; faces: TrueDepth camera or A12; full depth: LiDAR |
 | Android | ARCore 1.58.0 | Android 7 (API 24), [a certified device](https://developers.google.com/ar/devices), Google Play Services for AR |
-| Windows, macOS, Linux | simulated room only | `ar_simulation_set_enabled(true)`; else every request answers `NotSupported` |
+| Windows, macOS (Linux: never built) | simulated room only | `ar_simulation_set_enabled(true)`; else every request answers `NotSupported` |
 | HTML5 | none: every call answers `NotSupported` | use GMWebXR in the browser |
 
 ## State of version 1.0.0
