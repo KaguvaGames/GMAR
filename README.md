@@ -3,6 +3,8 @@
 Augmented reality for GameMaker: **ARKit** on iOS and **ARCore** on Android behind one `ar_*` API. The camera image as
 your game's background, a camera that follows the phone, real surfaces, hit tests, anchors, light, occlusion and faces.
 
+![A tiny island on a table, in the simulated room: the first page of the demo](docs/pictures/world.jpg)
+
 - **World tracking** with clear states and reasons ("move more slowly", "more light")
 - **Planes**: floors, tables, ceilings, walls, with their outlines, as events and as data
 - **Hit tests and anchors**: tap the floor, put something there, and it stays there
@@ -93,7 +95,9 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 
 ## Build from source
 
-`source/GMAR_gml` is the GameMaker project with the demo. The native code is in `extensions/GMAR/source`: one C++ core
+`source/GMAR_gml` is the GameMaker project with the demo. Its first page grows a small island with a village, a windmill and a
+lighthouse on the first table it finds. On a computer the room is simulated; on phones the island is drawn over the camera (this page
+has not been tried on a phone yet). The native code is in `extensions/GMAR/source`: one C++ core
 (`src/native`) and a small backend per system (`src/ios`, `src/android`, `src/sim`).
 
 | What | Command |

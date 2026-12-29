@@ -6,6 +6,13 @@ wait = 2; // frames before leaving the first room, so the window has its size
 simulated = os_browser == browser_not_a_browser && (os_type == os_windows || os_type == os_macosx || os_type == os_linux);
 sim = { x: 0, y: 1.5, z: 1.2, yaw: -10, pitch: -28 };
 drag_x = 0; drag_y = 0;
+// GMAR_SHOW=1 (desktop): writes the film of "A world on your table" to the folder show in the save folder
+show = simulated && environment_get_variable("GMAR_SHOW") == "1";
+if (show)
+{
+    if (directory_exists("show")) directory_destroy("show");
+    directory_create("show");
+}
 
 fit = function()
 {
@@ -84,6 +91,11 @@ run_tour = function()
         case 130: with (obj_ar_measure) add(); sim.yaw = -14; sim.pitch = -38; break;
         case 135: screen_save("gmar_autotest_demo_measure.png"); sim = { x: 0, y: 1.4, z: 0.6, yaw: 0, pitch: 0 }; room_goto(rm_ar_face); break;
         case 160: screen_save("gmar_autotest_demo_face.png"); break;
-        case 165: show_debug_message("GMAR: TOUR DONE"); game_end(); break;
+        case 165: room_goto(rm_ar_world); break;
+        case 170: with (obj_ar_world) clock = 9; break;
+        case 230: with (obj_ar_world) { clock = 10.4; grown = 7; } break;
+        case 235: screen_save("gmar_autotest_demo_world.png"); with (obj_ar_world) { clock = 21; night = 1; night_wanted = true; } break;
+        case 240: screen_save("gmar_autotest_demo_world_night.png"); break;
+        case 245: show_debug_message("GMAR: TOUR DONE"); game_end(); break;
     }
 };

@@ -1,0 +1,12 @@
+var _dt = show ? 1 / 30 : min(delta_time / 1000000, 0.1), _w = surface_get_width(application_surface), _h = surface_get_height(application_surface);
+if (simulated && auto && (mouse_check_button(mb_right) || keyboard_check(ord("W")) || keyboard_check(ord("A")) || keyboard_check(ord("S")) || keyboard_check(ord("D")))) auto = false;
+if (auto) fly(clock);
+obj_ar_app.update();
+clock += _dt;
+target = undefined;
+if (anchor == 0 && ar_viewer_is_tracked() && ar_hit_test(_w / 2, _h / 2) > 0 && abs(ar_hit_test_get_result_matrix(0)[5]) > 0.9) target = ar_hit_test_get_result_position(0);
+ring = clamp(ring + (target != undefined ? 3 : -3) * _dt, 0, 1);
+if (auto && anchor == 0 && clock > 3.4) tap(_w / 2, _h / 2);
+if (auto && show) night_wanted = clock > 17;
+if (anchor > 0) grown += _dt;
+night = clamp(night + (night_wanted ? 0.4 : -0.4) * _dt, 0, 1);
