@@ -119,11 +119,11 @@ Apple's libraries too, and ARKit crashes with them; this small framework gives t
 
 ## Support
 
-GMAR is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMAR is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-GMAR: free to use, also in games you sell. Your game's credits must say "Uses GMAR by Kaguva Games". See [LICENSE](LICENSE).
+GMAR: free to use, also in games you sell. Your game's credits must say "Uses GMAR by Kaguva". See [LICENSE](LICENSE).
 ARCore's library is Google's (Apache 2.0 and the ARCore Additional Terms of Service) and
 is not in this repository: Gradle and `fetch_arcore.py` download it from Google.
