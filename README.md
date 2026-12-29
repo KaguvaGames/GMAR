@@ -11,7 +11,7 @@ your game's background, a camera that follows the phone, real surfaces, hit test
 - **Camera image and matrices** ready for GameMaker: `ar_camera_draw()` and `ar_views_apply()`
 - **Light estimate**, **depth** and a ready **occlusion** shader
 - **Faces** with their mesh, and blend shapes on iOS
-- **A simulated room** on Windows and macOS (the Linux one was never built), to build and test an AR game without a phone
+- **A simulated room** on Windows, macOS and Linux, to build and test an AR game without a phone
 - **The camera's frames for other native extensions** (GMMediaPipe...), in GMCamera's format
 
 ```gml
@@ -68,7 +68,7 @@ ar_session_end();
 |---|---|---|
 | iOS | ARKit | iOS 13, A9 chip; faces: TrueDepth camera or A12; full depth: LiDAR |
 | Android | ARCore 1.58.0 | Android 7 (API 24), [a certified device](https://developers.google.com/ar/devices), Google Play Services for AR |
-| Windows, macOS (Linux: never built) | simulated room only | `ar_simulation_set_enabled(true)`; else every request answers `NotSupported` |
+| Windows, macOS, Linux | simulated room only | `ar_simulation_set_enabled(true)`; else every request answers `NotSupported` |
 | HTML5 | none: every call answers `NotSupported` | use GMWebXR in the browser |
 
 ## State of version 1.0.0
@@ -82,7 +82,7 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 | HTML5 | Autotest 67 of 67 in headless Edge: everything answers `NotSupported` | |
 | iOS | On a real iPhone 13 (iOS 27.2), by hand (2026-12-13): placing objects, surfaces, the measuring tape and the face mask work. Self-test with the real camera (2026-12-22): 156 of 159; ARKit starts, takes the camera answer and tracks normally after 2.4 s with up to 41 feature points, then its own picture went dark (light 0.00), so no plane in the 20 s room check. Two more runs that day were dark from the first frame, with no interruption or camera error logged. Right after, by hand on the Place objects page (2026-12-22), the user placed a cube, a robot and a tree, walked away and came back: they stayed where they were placed. The self-test asks ARKit for exactly the same set-up, but its screen showed only text, so nobody could see where the lens pointed; its room check now shows the live camera picture. In the simulator, drawing the camera image: 64 of 64 | Depth and occlusion (need LiDAR), an iPad, iOS before 27 |
 | Android | On a real Pixel 9 (2026-12-22), the first ARCore run: self-test 158 of 159. The camera permission, the session, ARCore's tracking (Normal 1.5 s after the start and for all of the 20 s room check), the camera image drawn into GameMaker, light (direction and colour), depth, pause, resume and configure all work. No feature point or plane in 20 s, most likely because the phone hardly moved (it may have stayed on its charger); the test now logs how far the phone travelled. By hand on the Place objects page (2026-12-22, demo 3a7580f) the user's verdict was "works" (no details given). Libraries for arm64-v8a, armeabi-v7a and x86_64; 16 KB pages; ARCore `optional`; minimum SDK 24 | Details of the by-hand check (what was seen of planes and placing was not reported), the measuring tape on ARCore, the Google Play Services for AR install screen, other Android phones |
-| Linux | The sources are the same as the Mac's simulated room | Never built |
+| Linux | Self-test and demo with the simulated room, on Ubuntu 24.04 in a virtual machine: 342 passed, 0 failed (2026-12-29) | |
 
 **ARKit and ARCore both work on real phones by hand.** [TESTING.md](TESTING.md) is the full list to go through.
 
@@ -108,7 +108,7 @@ has not been tried on a phone yet). The native code is in `extensions/GMAR/sourc
 | iOS `GMAR.zip` | `bash tools/mac/ios_build.sh` |
 | iOS `GMARMemory.zip` | `bash tools/mac/build_memory_framework.sh` |
 | Android `libGMAR.so` | `python tools/android/fetch_arcore.py`, then `bash tools/android/build_native.sh` |
-| `libGMAR.so` for Linux | `cmake --preset linux-release && cmake --build --preset linux-release` |
+| `libGMAR.so` for Linux | `cmake --preset linux-clang-x64-release && cmake --build --preset linux-clang-x64-release` |
 | Demo resources (.yy, .yyp) | `python tools/make_demo_yy.py` |
 
 `GMAR.yy`'s permissions, frameworks, manifest and Info.plist entries are written by `tools/sync_yy.py`: change them there.
