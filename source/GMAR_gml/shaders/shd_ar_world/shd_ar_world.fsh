@@ -114,7 +114,8 @@ vec3 room(vec3 ro, vec3 rd, float inside) {
     float k = 0.0;
     float f = rd.y < 0.0 ? -ro.y / rd.y : 99.0;
     float w = rd.z < 0.0 ? (-2.0 - ro.z) / rd.z : 99.0;
-    float s = (sign(rd.x) * 2.0 - ro.x) / (abs(rd.x) < 0.0001 ? 0.0001 : rd.x);
+    float rx = abs(rd.x) < 0.0001 ? 0.0001 : rd.x;
+    float s = (sign(rx) * 2.0 - ro.x) / rx;
     vec3 sun = normalize(vec3(-0.62, 0.70, 0.45));
     vec3 p = ro + rd * t;
     vec3 n = vec3(0.0);

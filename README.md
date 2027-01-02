@@ -77,12 +77,12 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 
 | Platform | Checked | Not checked |
 |---|---|---|
-| Windows | Autotest 342 of 342 on the simulated room, demo pictures looked at | |
-| macOS | The same: 342 of 342. Frame hand-off 27 of 27 with the address and undefined-behaviour sanitizers | |
-| HTML5 | Autotest 67 of 67 in headless Edge: everything answers `NotSupported` | |
+| Windows | Autotest 342 of 342 on the simulated room, demo pictures looked at (2027-01-01) | |
+| macOS | The same: 342 of 342 (2027-01-01). Frame hand-off 27 of 27 with the address and undefined-behaviour sanitizers | |
+| HTML5 | Autotest 67 of 67 in headless Edge: everything answers `NotSupported`; the demo pages open and say so (2027-01-01) | |
 | iOS | On a real iPhone 13 (iOS 27.2), by hand (2026-12-13): placing objects, surfaces, the measuring tape and the face mask work. Self-test with the real camera (2026-12-22): 156 of 159; ARKit starts, takes the camera answer and tracks normally after 2.4 s with up to 41 feature points, then its own picture went dark (light 0.00), so no plane in the 20 s room check. Two more runs that day were dark from the first frame, with no interruption or camera error logged. Right after, by hand on the Place objects page (2026-12-22), the user placed a cube, a robot and a tree, walked away and came back: they stayed where they were placed. The self-test asks ARKit for exactly the same set-up, but its screen showed only text, so nobody could see where the lens pointed; its room check now shows the live camera picture. In the simulator, drawing the camera image: 64 of 64 | Depth and occlusion (need LiDAR), an iPad, iOS before 27 |
 | Android | On a real Pixel 9 (2026-12-22), the first ARCore run: self-test 158 of 159. The camera permission, the session, ARCore's tracking (Normal 1.5 s after the start and for all of the 20 s room check), the camera image drawn into GameMaker, light (direction and colour), depth, pause, resume and configure all work. No feature point or plane in 20 s, most likely because the phone hardly moved (it may have stayed on its charger); the test now logs how far the phone travelled. By hand on the Place objects page (2026-12-22, demo 3a7580f) the user's verdict was "works" (no details given). Libraries for arm64-v8a, armeabi-v7a and x86_64; 16 KB pages; ARCore `optional`; minimum SDK 24 | Details of the by-hand check (what was seen of planes and placing was not reported), the measuring tape on ARCore, the Google Play Services for AR install screen, other Android phones |
-| Linux | Self-test and demo with the simulated room, on Ubuntu 24.04 in a virtual machine: 342 passed, 0 failed (2026-12-29) | |
+| Linux | Self-test and demo with the simulated room, on Ubuntu 24.04 in a virtual machine: 342 passed, 0 failed, demo pictures looked at (2027-01-01) | |
 
 **ARKit and ARCore both work on real phones by hand.** [TESTING.md](TESTING.md) is the full list to go through.
 
@@ -95,9 +95,20 @@ Checked on 2026-12-11 with GameMaker runtime 2024.14.4.268.
 
 ## Build from source
 
-`source/GMAR_gml` is the GameMaker project with the demo. Its first page grows a small island with a village, a windmill and a
-lighthouse on the first table it finds. On a computer the room is simulated; on phones the island is drawn over the camera (this page
-has not been tried on a phone yet). The native code is in `extensions/GMAR/source`: one C++ core
+`source/GMAR_gml` is the GameMaker project with the demo. Its pages:
+
+| Page | What it shows |
+|---|---|
+| A world on your table | A small island with a village, a windmill and a lighthouse grows on the first table it finds |
+| A dragon in your room | A dragon flies through the room and behind what stands in it: the depth hides it. Tap a place: it goes there and breathes fire |
+| Somebody behind your wall | Tap a wall: it breaks open, and somebody looks in from the valley behind it |
+| Place objects | Tap any surface that AR found. The things stand in the light of the room |
+| Measuring tape | Tap two ends. Centimetres or inches |
+| Masks for your face | The front camera: three masks and the mesh of the face |
+
+On a computer the room, and the person of the masks page, are drawn by the demo: look with the right mouse button, walk with W A S D, and go down and up with Q and E. The dragon,
+the wall and the new looks of the other pages have not been tried on a phone yet. The models come out of formulas
+(`python tools/make_models.py`). The native code is in `extensions/GMAR/source`: one C++ core
 (`src/native`) and a small backend per system (`src/ios`, `src/android`, `src/sim`).
 
 | What | Command |

@@ -74,39 +74,6 @@ function demo_shadow(_v, _radius) {
     }
 }
 
-/// The things the Place page puts down. All stand on y = 0 and face +Z.
-function demo_models() {
-    static _m = undefined;
-    if (_m != undefined) return _m;
-    _m = [];
-    var _v = demo_mesh_begin(); // a little robot, 24 cm
-    demo_shadow(_v, 0.11);
-    demo_box(_v, -0.03, 0.02, 0, 0.035, 0.04, 0.05, $505050);
-    demo_box(_v, 0.03, 0.02, 0, 0.035, 0.04, 0.05, $505050);
-    demo_box(_v, 0, 0.085, 0, 0.11, 0.09, 0.07, $30A0F0);
-    demo_box(_v, -0.068, 0.085, 0, 0.022, 0.07, 0.03, $2080D0);
-    demo_box(_v, 0.068, 0.085, 0, 0.022, 0.07, 0.03, $2080D0);
-    demo_box(_v, 0, 0.175, 0, 0.09, 0.07, 0.07, $E8E8E8);
-    demo_box(_v, -0.02, 0.18, 0.036, 0.016, 0.02, 0.004, $402010, false);
-    demo_box(_v, 0.02, 0.18, 0.036, 0.016, 0.02, 0.004, $402010, false);
-    demo_box(_v, 0, 0.225, 0, 0.008, 0.03, 0.008, $505050);
-    demo_box(_v, 0, 0.245, 0, 0.02, 0.02, 0.02, $3030E0);
-    array_push(_m, demo_mesh_end(_v));
-    _v = demo_mesh_begin(); // a potted tree
-    demo_shadow(_v, 0.1);
-    demo_box(_v, 0, 0.03, 0, 0.08, 0.06, 0.08, $4060B0);
-    demo_box(_v, 0, 0.09, 0, 0.022, 0.07, 0.022, $305070);
-    demo_box(_v, 0, 0.155, 0, 0.14, 0.07, 0.14, $409040);
-    demo_box(_v, 0, 0.215, 0, 0.1, 0.06, 0.1, $50A850);
-    demo_box(_v, 0, 0.265, 0, 0.05, 0.05, 0.05, $60C060);
-    array_push(_m, demo_mesh_end(_v));
-    _v = demo_mesh_begin(); // a 10 cm cube, to judge the scale with a ruler
-    demo_shadow(_v, 0.1);
-    demo_box(_v, 0, 0.05, 0, 0.1, 0.1, 0.1, $E0C020);
-    array_push(_m, demo_mesh_end(_v));
-    return _m;
-}
-
 /// Draws a mesh at a world matrix
 function demo_submit(_mesh, _matrix) {
     matrix_set(matrix_world, _matrix);
@@ -114,32 +81,43 @@ function demo_submit(_mesh, _matrix) {
     matrix_set(matrix_world, GMAR_IDENTITY);
 }
 
-/// The surfaces AR found: their outline filled, with a brighter edge. Rebuilt only when a plane changed.
-function demo_draw_planes(_cache) {
-    var _list = ar_plane_get_list();
+/// The surfaces AR found, as points of light. A surface's mesh is made again only when it changed. _stage: an ArStage, for the depth
+function demo_draw_planes(_cache, _stage, _clock) {
+    var _list = ar_plane_get_list(), _eye = ar_viewer_get_position(), _s = shd_ar_plane;
+    gpu_push_state();
     gpu_set_zwriteenable(false);
+    gpu_set_blendmode_ext(bm_one, bm_one);
+    shader_set(_s);
+    _stage.u4(_s, "u_hide", _stage.see_depth(_s), 0.02, 0, 0);
     for (var _i = 0; _i < array_length(_list); _i++) {
         var _key = string(_list[_i]);
         var _p = ar_plane_get(_list[_i]);
         if (_p == undefined || !_p.tracked) continue;
         var _entry = _cache[$ _key];
         if (_entry == undefined || _entry.revision != _p.revision) {
+            var _born = _entry == undefined ? _clock : _entry.born;
             if (_entry != undefined) vertex_delete_buffer(_entry.mesh);
-            var _colour = _p.type == ArPlaneType.Vertical ? $F0A060 : (_p.type == ArPlaneType.HorizontalDown ? $A0A0F0 : $60E0A0);
+            var _colour = _p.type == ArPlaneType.Vertical ? make_colour_rgb(255, 150, 60) : (_p.label == 4 || _p.pose[1] > _eye[1] - 1.1 ? make_colour_rgb(190, 110, 255) : make_colour_rgb(40, 200, 255));
             var _v = demo_mesh_begin(), _n = array_length(_p.polygon) div 2;
             for (var _k = 0; _k < _n; _k++) {
                 var _l = (_k + 1) mod _n;
-                var _a = [_p.polygon[_k * 2], 0, _p.polygon[_k * 2 + 1]], _b = [_p.polygon[_l * 2], 0, _p.polygon[_l * 2 + 1]];
-                var _ai = [_a[0] * 0.97, 0, _a[2] * 0.97], _bi = [_b[0] * 0.97, 0, _b[2] * 0.97];
-                demo_triangle(_v, [0, 0, 0], _ai, _bi, _colour, 0.18);
-                demo_quad(_v, _ai, _a, _b, _bi, _colour, 0.8);
+                var _a = [_p.polygon[_k * 2], 0.002, _p.polygon[_k * 2 + 1]], _b = [_p.polygon[_l * 2], 0.002, _p.polygon[_l * 2 + 1]];
+                var _ka = max(0, 1 - 0.012 / max(0.02, point_distance(0, 0, _a[0], _a[2]))), _kb = max(0, 1 - 0.012 / max(0.02, point_distance(0, 0, _b[0], _b[2])));
+                var _ai = [_a[0] * _ka, 0.002, _a[2] * _ka], _bi = [_b[0] * _kb, 0.002, _b[2] * _kb];
+                demo_triangle(_v, [0, 0.002, 0], _ai, _bi, _colour, 0);
+                demo_quad(_v, _ai, _a, _b, _bi, _colour, 1);
             }
-            _entry = { mesh: demo_mesh_end(_v), revision: _p.revision };
+            _entry = { mesh: demo_mesh_end(_v), revision: _p.revision, born: _born };
             _cache[$ _key] = _entry;
         }
-        demo_submit(_entry.mesh, ar_matrix_from_pose([_p.pose[0], _p.pose[1], _p.pose[2]], [_p.pose[3], _p.pose[4], _p.pose[5], _p.pose[6]]));
+        var _m = ar_matrix_from_pose([_p.pose[0], _p.pose[1], _p.pose[2]], [_p.pose[3], _p.pose[4], _p.pose[5], _p.pose[6]]);
+        // the wave starts at the point of the surface that is nearest to the player
+        var _d = ar3_minus(_eye, [_m[12], _m[13], _m[14]]), _x = ar3_dot(_d, [_m[0], _m[1], _m[2]]), _z = ar3_dot(_d, [_m[8], _m[9], _m[10]]);
+        _stage.u4(_s, "u_wave", (_clock - _entry.born) * 0.95, clamp(_x, -_p.width * 0.5, _p.width * 0.5), clamp(_z, -_p.length * 0.5, _p.length * 0.5), 0.55);
+        demo_submit(_entry.mesh, _m);
     }
-    gpu_set_zwriteenable(true);
+    shader_reset();
+    gpu_pop_state();
 }
 function demo_free_planes(_cache) {
     var _names = struct_get_names(_cache);

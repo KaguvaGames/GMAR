@@ -81,7 +81,44 @@
     }
   ],
   "ForcedPrefabProjectReferences": [],
-  "IncludedFiles": [],
+  "IncludedFiles": [
+    {
+      "$GMIncludedFile": "",
+      "%Name": "dragon.bin",
+      "CopyToMask": -1,
+      "filePath": "datafiles/ar",
+      "name": "dragon.bin",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "face.bin",
+      "CopyToMask": -1,
+      "filePath": "datafiles/ar",
+      "name": "face.bin",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "toys.bin",
+      "CopyToMask": -1,
+      "filePath": "datafiles/ar",
+      "name": "toys.bin",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "wall.bin",
+      "CopyToMask": -1,
+      "filePath": "datafiles/ar",
+      "name": "wall.bin",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    }
+  ],
   "isEcma": false,
   "LibraryEmitters": [],
   "MetaData": {
@@ -133,6 +170,12 @@
     },
     {
       "id": {
+        "name": "scr_ar_scene",
+        "path": "scripts/scr_ar_scene/scr_ar_scene.yy"
+      }
+    },
+    {
+      "id": {
         "name": "shd_ar_occlude",
         "path": "shaders/shd_ar_occlude/shd_ar_occlude.yy"
       }
@@ -151,6 +194,42 @@
     },
     {
       "id": {
+        "name": "shd_ar_room",
+        "path": "shaders/shd_ar_room/shd_ar_room.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "shd_ar_thing",
+        "path": "shaders/shd_ar_thing/shd_ar_thing.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "shd_ar_glow",
+        "path": "shaders/shd_ar_glow/shd_ar_glow.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "shd_ar_soft",
+        "path": "shaders/shd_ar_soft/shd_ar_soft.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "shd_ar_plane",
+        "path": "shaders/shd_ar_plane/shd_ar_plane.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "shd_ar_print",
+        "path": "shaders/shd_ar_print/shd_ar_print.yy"
+      }
+    },
+    {
+      "id": {
         "name": "obj_ar_app",
         "path": "objects/obj_ar_app/obj_ar_app.yy"
       }
@@ -165,6 +244,18 @@
       "id": {
         "name": "obj_ar_world",
         "path": "objects/obj_ar_world/obj_ar_world.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_ar_dragon",
+        "path": "objects/obj_ar_dragon/obj_ar_dragon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_ar_wall",
+        "path": "objects/obj_ar_wall/obj_ar_wall.yy"
       }
     },
     {
@@ -211,6 +302,18 @@
     },
     {
       "id": {
+        "name": "rm_ar_dragon",
+        "path": "rooms/rm_ar_dragon/rm_ar_dragon.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_ar_wall",
+        "path": "rooms/rm_ar_wall/rm_ar_wall.yy"
+      }
+    },
+    {
+      "id": {
         "name": "rm_ar_place",
         "path": "rooms/rm_ar_place/rm_ar_place.yy"
       }
@@ -253,6 +356,18 @@
       "roomId": {
         "name": "rm_ar_world",
         "path": "rooms/rm_ar_world/rm_ar_world.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_ar_dragon",
+        "path": "rooms/rm_ar_dragon/rm_ar_dragon.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_ar_wall",
+        "path": "rooms/rm_ar_wall/rm_ar_wall.yy"
       }
     },
     {

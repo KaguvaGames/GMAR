@@ -5,12 +5,13 @@ import json, os, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "source", "GMAR_gml")
 EVENTS = {"Create_0": (0, 0), "Step_0": (0, 3), "Draw_0": (0, 8), "Draw_64": (64, 8), "CleanUp_0": (0, 12)}
-OBJECTS = {"obj_ar_app": True, "obj_ar_menu": False, "obj_ar_world": False, "obj_ar_place": False, "obj_ar_measure": False, "obj_ar_face": False,
+OBJECTS = {"obj_ar_app": True, "obj_ar_menu": False, "obj_ar_world": False, "obj_ar_dragon": False, "obj_ar_wall": False, "obj_ar_place": False, "obj_ar_measure": False, "obj_ar_face": False,
            "obj_ar_tests": False}
-ROOMS = [("rm_ar_start", ["obj_ar_app"]), ("rm_ar_menu", ["obj_ar_menu"]), ("rm_ar_world", ["obj_ar_world"]), ("rm_ar_place", ["obj_ar_place"]),
+ROOMS = [("rm_ar_start", ["obj_ar_app"]), ("rm_ar_menu", ["obj_ar_menu"]), ("rm_ar_world", ["obj_ar_world"]), ("rm_ar_dragon", ["obj_ar_dragon"]), ("rm_ar_wall", ["obj_ar_wall"]), ("rm_ar_place", ["obj_ar_place"]),
          ("rm_ar_measure", ["obj_ar_measure"]), ("rm_ar_face", ["obj_ar_face"]), ("rm_ar_tests", ["obj_ar_tests"])]
-SCRIPTS = {"GMAR_Tools": "folders/GMAR.yy", "scr_ar_demo": "folders/Demo/Scripts.yy"}
-SHADERS = {"shd_ar_occlude": "folders/GMAR.yy", "shd_demo_face": "folders/Demo/Shaders.yy", "shd_ar_world": "folders/Demo/Shaders.yy"}
+SCRIPTS = {"GMAR_Tools": "folders/GMAR.yy", "scr_ar_demo": "folders/Demo/Scripts.yy", "scr_ar_scene": "folders/Demo/Scripts.yy"}
+SHADERS = {"shd_ar_occlude": "folders/GMAR.yy", "shd_demo_face": "folders/Demo/Shaders.yy", "shd_ar_world": "folders/Demo/Shaders.yy",
+           **{n: "folders/Demo/Shaders.yy" for n in ("shd_ar_room", "shd_ar_thing", "shd_ar_glow", "shd_ar_soft", "shd_ar_plane", "shd_ar_print")}}
 
 
 def dump(path, data):
@@ -105,7 +106,8 @@ yyp = {
     "configs": {"children": [{"children": [], "name": "Autotest"}], "name": "Default"}, "defaultScriptType": 0,
     "Folders": [{"$GMFolder": "", "%Name": n, "folderPath": p, "name": n, "resourceType": "GMFolder",
                  "resourceVersion": "2.0"} for n, p in folders],
-    "ForcedPrefabProjectReferences": [], "IncludedFiles": [], "isEcma": False, "LibraryEmitters": [],
+    "ForcedPrefabProjectReferences": [], "IncludedFiles": [{"$GMIncludedFile": "", "%Name": n + ".bin", "CopyToMask": -1, "filePath": "datafiles/ar", "name": n + ".bin", "resourceType": "GMIncludedFile", "resourceVersion": "2.0"}
+                      for n in ("dragon", "face", "toys", "wall")], "isEcma": False, "LibraryEmitters": [],
     "MetaData": {"IDEVersion": "2024.14.4.222"}, "name": "GMAR",
     "resources": [{"id": {"name": n, "path": p}} for n, p in res],
     "resourceType": "GMProject", "resourceVersion": "2.0",

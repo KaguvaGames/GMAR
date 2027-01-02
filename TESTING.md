@@ -81,6 +81,13 @@ Then, by hand. iOS and Android, each in portrait and landscape:
 - [ ] iOS: `eyeBlinkLeft` follows your left eye, `jawOpen` your mouth
 - [ ] Leave the picture: the mask goes
 
+### 8b. Dragon, wall and the new models (made 2027-01-01, not tried on a phone yet)
+
+- [ ] **Dragon**: tap the floor behind a chair. On a device with depth the chair hides it; without depth it is drawn in front
+- [ ] **Wall**: point at a wall with pictures or a pattern, tap it: the hole sits flat on the wall and stays there as you walk
+- [ ] The toys, the tape and the three masks are drawn, the right size, and the mask fits the face
+- [ ] Every page still runs smoothly (the models have more triangles than before)
+
 ### 9. Life cycle
 
 - [ ] Go to the home screen for 10 seconds and come back: the camera goes on, objects return to their places

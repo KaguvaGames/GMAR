@@ -6,18 +6,78 @@ wait = 2; // frames before leaving the first room, so the window has its size
 simulated = os_browser == browser_not_a_browser && (os_type == os_windows || os_type == os_macosx || os_type == os_linux);
 sim = { x: 0, y: 1.5, z: 1.2, yaw: -10, pitch: -28 };
 drag_x = 0; drag_y = 0;
-// GMAR_SHOW=1 (desktop): writes the film of "A world on your table" to the folder show in the save folder
-show = simulated && environment_get_variable("GMAR_SHOW") == "1";
-if (show)
+// GMAR_SHOW=<page> (desktop): writes the film of a page to the folder show_<page> in the save folder, picture by picture, and ends.
+// Pages: world, night, dragon, fire, wall, tape, toys, planes, face. GMAR_FROM=<second>, GMAR_LONG=<seconds>, GMAR_EVERY=<pictures to skip>, GMAR_WIDE=<pixels>
+show = simulated ? string_lower(environment_get_variable("GMAR_SHOW")) : "";
+if (show == "1") show = "world";
+show_number = function(_name, _else) { var _v = environment_get_variable(_name); return _v == "" ? _else : real(_v); };
+show_from = show_number("GMAR_FROM", 0);
+show_long = show_number("GMAR_LONG", 10);
+show_every = show_number("GMAR_EVERY", 1);
+show_wide = show_number("GMAR_WIDE", 2880);
+show_rate = 60;
+show_tick = 0; show_saved = 0;
+if (show != "")
 {
-    if (directory_exists("show")) directory_destroy("show");
-    directory_create("show");
+    random_set_seed(7);
+    if (directory_exists("show_" + show)) directory_destroy("show_" + show);
+    directory_create("show_" + show);
 }
+show_room = function()
+{
+    switch (show)
+    {
+        case "dragon": case "fire": return rm_ar_dragon;
+        case "wall": return rm_ar_wall;
+        case "tape": return rm_ar_measure;
+        case "toys": case "planes": return rm_ar_place;
+        case "face": return rm_ar_face;
+    }
+    return rm_ar_world;
+};
+/// true when this picture of a film is not kept: the page moves on, but need not draw
+blind = function() { return show != "" && (show_tick / show_rate < show_from || show_tick mod show_every != 0); };
+/// The time of this step in seconds; the same for every picture of a film
+second = function() { return show != "" ? 1 / show_rate : min(delta_time / 1000000, 0.1); };
+/// Call it in Draw GUI: true while a film is made, and then the page draws nothing more
+film = function()
+{
+    if (show == "") return false;
+    if (!ar_viewer_is_tracked()) return true;
+    var _t = show_tick++ / show_rate;
+    if (_t < show_from) return true;
+    if ((show_tick - 1) mod show_every == 0)
+    {
+        // smaller than it was drawn: that is its smooth edges
+        var _small = surface_create(round(show_wide / 1.5), round(show_wide * 3 / 8));
+        surface_set_target(_small);
+        gpu_push_state();
+        gpu_set_blendenable(false);
+        gpu_set_tex_filter(true);
+        draw_surface_stretched(application_surface, 0, 0, surface_get_width(_small), surface_get_height(_small));
+        gpu_pop_state();
+        surface_reset_target();
+        surface_save(_small, "show_" + show + "/" + string_replace_all(string_format(show_saved++, 4, 0), " ", "0") + ".png");
+        surface_free(_small);
+    }
+    if (_t >= show_from + show_long) { show_debug_message("GMAR: FILM DONE"); game_end(); }
+    return true;
+};
+/// The desktop: the player wants to move the camera
+taken = function() { return show == "" && (mouse_check_button(mb_right) || keyboard_check(ord("W")) || keyboard_check(ord("A")) || keyboard_check(ord("S")) || keyboard_check(ord("D"))); };
+/// The desktop's camera, from a point to a point
+look = function(_x, _y, _z, _tx, _ty, _tz)
+{
+    sim.x = _x; sim.y = _y; sim.z = _z;
+    sim.yaw = darctan2(-(_tx - _x), -(_tz - _z));
+    sim.pitch = darctan2(_ty - _y, point_distance(_x, _z, _tx, _tz));
+};
 
 fit = function()
 {
     // the AR view is the whole window, at its own resolution
     var _w = max(1, window_get_width()), _h = max(1, window_get_height());
+    if (show != "") { _w = show_wide; _h = round(show_wide * 9 / 16); }
     if (surface_exists(application_surface) && (surface_get_width(application_surface) != _w || surface_get_height(application_surface) != _h))
         surface_resize(application_surface, _w, _h);
     var _k = 720 / min(_w, _h);
@@ -96,6 +156,10 @@ run_tour = function()
         case 230: with (obj_ar_world) { clock = 10.4; grown = 7; } break;
         case 235: screen_save("gmar_autotest_demo_world.png"); with (obj_ar_world) { clock = 21; night = 1; night_wanted = true; } break;
         case 240: screen_save("gmar_autotest_demo_world_night.png"); break;
-        case 245: show_debug_message("GMAR: TOUR DONE"); game_end(); break;
+        case 245: room_goto(rm_ar_dragon); break;
+        case 400: screen_save("gmar_autotest_demo_dragon.png"); room_goto(rm_ar_wall); break;
+        case 410: with (obj_ar_wall) { auto = false; other.look(0.3, 1.3, 0.9, 0, 1.1, -2); } break;
+        case 415: with (obj_ar_wall) { wall = undefined; tap(_w * 0.5, _h * 0.5); } break;
+        case 640: screen_save("gmar_autotest_demo_wall.png"); show_debug_message("GMAR: TOUR DONE"); game_end(); break;
     }
 };

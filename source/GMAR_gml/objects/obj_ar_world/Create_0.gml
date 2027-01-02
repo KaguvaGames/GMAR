@@ -1,6 +1,6 @@
 /// A small world grows on your table. On a phone it stands on the real one; on the desktop the room is pretend too, and a camera flies by itself until
 /// you take it (right mouse button, WASD).
-show = obj_ar_app.show;
+show = obj_ar_app.show != "";
 simulated = obj_ar_app.simulated;
 auto = simulated;       // the camera flies by itself
 clock = 0;              // seconds on this page
@@ -14,8 +14,7 @@ night = 0;
 night_wanted = false;
 canvas_room = -1;
 canvas_world = -1;
-wide = show ? 2560 : 0;
-frame = 0;
+wide = show ? obj_ar_app.show_wide : 0;
 
 on_event = function(_e) { if (_e.type == ArEventType.SessionEnded) clear(); };
 clear = function()
@@ -36,21 +35,13 @@ tap = function(_x, _y)
     if (_p == undefined) _p = ar_hit_test_get_result_position(0);
     spin = point_direction(0, 0, _c[2] - _p[2], -(_c[0] - _p[0]));
 };
-/// The desktop's own camera: from a point to a point
-look = function(_x, _y, _z, _tx, _ty, _tz)
-{
-    var _s = obj_ar_app.sim;
-    _s.x = _x; _s.y = _y; _s.z = _z;
-    _s.yaw = darctan2(-(_tx - _x), -(_tz - _z));
-    _s.pitch = darctan2(_ty - _y, point_distance(_x, _z, _tx, _tz));
-};
 ease = function(_t, _from, _to) { var _v = clamp((_t - _from) / (_to - _from), 0, 1); return _v * _v * (3 - 2 * _v); };
 fly = function(_t)
 {
     var _a = ease(_t, 0, 3.0), _b = ease(_t, 7.5, 11), _o = 90 - 6 - 44 * ease(_t, 8, 15) + 82 * ease(_t, 14, 26), _d = lerp(0.62, 0.54, ease(_t, 14, 20));
     var _x = lerp(lerp(-0.15, 0.50, _a), 0.6 + dcos(_o) * _d, _b), _y = lerp(lerp(1.50, 1.24, _a), 1.10 - 0.09 * ease(_t, 13, 19) + 0.12 * ease(_t, 20, 26), _b);
     var _z = lerp(lerp(0.75, -0.18, _a), -1 + dsin(_o) * _d, _b);
-    look(_x, _y, _z, lerp(0.25, 0.6, _a), lerp(0.95, 0.7, _a) + 0.06 * _b, lerp(-1.6, -1, _a));
+    obj_ar_app.look(_x, _y, _z, lerp(0.25, 0.6, _a), lerp(0.95, 0.7, _a) + 0.06 * _b, lerp(-1.6, -1, _a));
 };
 
 /// The picture of the shader: 0 the pretend room, 1 the world over it, 2 the world over the real camera

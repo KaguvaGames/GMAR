@@ -1,4 +1,4 @@
-var _dt = show ? 1 / 30 : min(delta_time / 1000000, 0.1), _w = surface_get_width(application_surface), _h = surface_get_height(application_surface);
+var _dt = obj_ar_app.second(), _w = surface_get_width(application_surface), _h = surface_get_height(application_surface);
 if (simulated && auto && (mouse_check_button(mb_right) || keyboard_check(ord("W")) || keyboard_check(ord("A")) || keyboard_check(ord("S")) || keyboard_check(ord("D")))) auto = false;
 if (auto) fly(clock);
 obj_ar_app.update();
